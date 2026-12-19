@@ -163,10 +163,11 @@ try {
 }
 
 const photoCarousel = document.querySelector("[data-photo-carousel]");
+const galleryPhotos = Array.from(document.querySelectorAll("[data-photo-thumbnails] a[data-photo-choice]"));
 
 if (photoCarousel) {
     const strip = photoCarousel.querySelector("[data-photo-thumbnails]");
-    const originals = Array.from(strip.querySelectorAll("[data-photo-choice]"));
+    const originals = galleryPhotos;
     const slide = photoCarousel.querySelector("[data-photo-slide]");
     const image = slide.querySelector("img");
     const albumLink = photoCarousel.closest("section").querySelector("[data-open-album]");
@@ -216,8 +217,9 @@ if (photoCarousel) {
         original.tabIndex = 0;
         slide.href = albumLink.href = original.href;
         slide.dataset.galleryImage = albumLink.dataset.galleryImage = number;
-        slide.setAttribute("aria-label", "在相册中查看第 " + number + " 张照片");
-        image.alt = photoDetails[number]?.content || "团队风采第 " + number + " 张照片";
+        const position = sourceOffset.get(number) - buffer + 1;
+        slide.setAttribute("aria-label", "在相册中查看第 " + position + " 张照片");
+        image.alt = photoDetails[number]?.content || "团队风采第 " + position + " 张照片";
         image.src = original.dataset.previewSrc;
     }
 
@@ -347,8 +349,7 @@ if (viewer && typeof viewer.showModal === "function") {
     const status = viewer.querySelector("[data-viewer-status]");
     const date = viewer.querySelector("[data-viewer-date]");
     const caption = viewer.querySelector("[data-viewer-caption]");
-    const gallery = document.querySelector("[data-gallery-count]");
-    const galleryCount = Number(gallery?.dataset.galleryCount || 0);
+    const galleryCount = galleryPhotos.length;
     let trigger = null;
     let currentPhoto = 0;
 
@@ -362,10 +363,11 @@ if (viewer && typeof viewer.showModal === "function") {
 
     function displayGalleryImage(index) {
         currentPhoto = ((index - 1 + galleryCount) % galleryCount) + 1;
-        const details = photoDetails?.[currentPhoto] || {};
+        const photo = galleryPhotos[currentPhoto - 1];
+        const details = photoDetails[photo.dataset.photoChoice] || {};
         heading.textContent = "团队相册";
         picture.alt = details.content || "团队活动照片";
-        picture.src = "activity/" + currentPhoto + ".webp";
+        picture.src = photo.href;
         displayPhotoDetails(details);
         status.hidden = false;
         status.textContent = "团队相册 · " + currentPhoto + " / " + galleryCount;
@@ -373,7 +375,7 @@ if (viewer && typeof viewer.showModal === "function") {
 
     function openImage(link) {
         trigger = link;
-        const photo = Number(link.dataset.galleryImage || 0);
+        const photo = galleryPhotos.findIndex(item => item.dataset.photoChoice === link.dataset.galleryImage) + 1;
         const hasGallery = photo > 0 && galleryCount > 1;
 
         previous.hidden = !hasGallery;
